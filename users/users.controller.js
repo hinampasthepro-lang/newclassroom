@@ -46,9 +46,16 @@ function getById(req, res, next) {
         .catch(next);
 }
 function create(req, res, next) {
-    userService.create(req.body)
-        .then(() => res.json({ message: 'User created' }))
-        .catch(next);
+    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    const browserInfo = req.headers['user-agent'] || 'Unknown Browser';
+
+    userService.create({
+        ...req.body,
+        ipAddress,
+        browserInfo
+    })
+    .then(() => res.json({ message: 'User created' }))
+    .catch(next);
 }
 function update(req, res, next) {
     const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
@@ -63,7 +70,10 @@ function update(req, res, next) {
     .catch(next);
 }
 function _delete(req, res, next) {
-    userService.delete(req.params.id)
+    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    const browserInfo = req.headers['user-agent'] || 'Unknown Browser';
+
+    userService.delete(req.params.id, { ipAddress, browserInfo })
         .then(() => res.json({ message: 'User deleted' }))
         .catch(next);
 }

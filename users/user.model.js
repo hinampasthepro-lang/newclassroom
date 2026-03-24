@@ -11,9 +11,7 @@ function model(sequelize) {
         firstName: { type: DataTypes.STRING, allowNull: false },
         lastName: { type: DataTypes.STRING, allowNull: false },
         role: { type: DataTypes.STRING, allowNull: false },
-        // FIX #7: Changed allowNull to true so existing create flows that
-        // don't supply a profilePic won't fail at the DB level during migration.
-        // If profilePic is always required, ensure the createSchema enforces it (it does).
+     
         profilePic: { type: DataTypes.STRING, allowNull: true },
 
         theme: { type: DataTypes.ENUM('light', 'dark'), allowNull: false, defaultValue: 'light' },

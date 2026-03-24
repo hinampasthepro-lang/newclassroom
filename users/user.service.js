@@ -8,7 +8,7 @@ module.exports = {
     getById,
     create,
     update,
-    delete: _delete,
+    delete: Delete,
     search,
     searchAll,
     getPreferences,
@@ -34,18 +34,22 @@ async function getById(id) {
 } 
 
 async function create(params) {
-    if (await db.User.findOne({ where: { email: params.email } })) {
-        throw `Email "${params.email}" is already registered`;
-    }
+    const { ipAddress, browserInfo, ...userData } = params;
 
-    // FIX #6: Added username duplicate check to match the same logic in update()
-    if (await db.User.findOne({ where: { username: params.username } })) {
-        throw `Username "${params.username}" is already taken`;
-    }
-    
-    const user = new db.User(params);
-    user.passwordHash = await bcrypt.hash(params.password, 10);
+    if (!userData.password) throw 'Password is required';
+
+    const user = new db.User(userData);
+
+    user.passwordHash = await bcrypt.hash(userData.password, 10);
+
     await user.save();
+
+    await db.ActivityLog.create({
+        userId: user.id,
+        actionType: 'create',
+        actionDetails: `IP: ${ipAddress}, Browser: ${browserInfo}, Info: Created user: ${user.username}`,
+        timestamp: new Date()
+    });
 }
 
 async function update(id, params) {
@@ -85,11 +89,26 @@ async function update(id, params) {
     await logActivity(user.id, 'update', params.ipAddress, params.browserInfo, updateDetails);
 }
 
-async function _delete(id) {
-    const user = await getUser(id);
-    await db.ActivityLog.destroy({ where: { userId: id } });
-    await user.destroy();
-} 
+async function Delete(id, meta) {
+    const { ipAddress, browserInfo } = meta;
+
+    try {
+        const user = await db.User.findByPk(id);
+        if (!user) throw new Error('User not found');
+
+        await db.ActivityLog.create({
+            userId: user.id,
+            actionType: 'delete',
+            actionDetails: `IP: ${ipAddress}, Browser: ${browserInfo}, Info: Deleted user: ${user.username}`,
+            timestamp: new Date()
+        });
+
+        await user.destroy();
+        return { success: true, message: 'User deleted successfully' };
+    } catch (err) {
+        return { success: false, message: err.message };
+    }
+}
 
 async function getUser(id) {
     const user = await db.User.findByPk(id);
